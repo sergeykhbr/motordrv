@@ -20,20 +20,18 @@
 #include <mcu.h>
 #include "relais.h"
 
-//    PD13 - relais 0
-//    PD14 - relais 1
-static const gpio_pin_type gpio_cfg[GARDEMARIN_RELAIS_TOTAL] = {
-    {(GPIO_registers_type *)GPIOD_BASE, 13},
-    {(GPIO_registers_type *)GPIOD_BASE, 14}
-};
-
-
 RelaisDriver::RelaisDriver(const char *name, int instidx) : FwObject(name),
     idx_(instidx),
     state_(this, "State") {
     state_.make_int8(0);
 
-    gpio_pin_as_output(&gpio_cfg[idx_],
+    if (instidx == 0) {
+        gpio_cfg_ = GPIO_RELAIS1;
+    } else {
+        gpio_cfg_ = GPIO_RELAIS2;
+    }
+
+    gpio_pin_as_output(&gpio_cfg_,
                        GPIO_NO_OPEN_DRAIN,
                        GPIO_SLOW,
                        GPIO_NO_PUSH_PULL);
@@ -48,13 +46,13 @@ void RelaisDriver::Init() {
 }
 
 void RelaisDriver::setBinEnabled() {
-    gpio_pin_set(&gpio_cfg[idx_]);
+    gpio_pin_set(&gpio_cfg_);
 }
 
 void RelaisDriver::setBinDisabled() {
-    gpio_pin_clear(&gpio_cfg[idx_]);
+    gpio_pin_clear(&gpio_cfg_);
 }
 
 uint8_t RelaisDriver::getBinState() {
-    return static_cast<uint8_t>(gpio_pin_get(&gpio_cfg[idx_]));
+    return static_cast<uint8_t>(gpio_pin_get(&gpio_cfg_));
 }

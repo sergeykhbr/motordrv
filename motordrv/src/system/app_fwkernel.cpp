@@ -28,7 +28,6 @@ AppKernelClass::AppKernelClass(const char *name) : KernelClassGeneric(name),
     disp0_("disp0"),
     relais0_("relais0", 0),
     relais1_("relais1", 1),
-    ubtn0_("ubtn0"),
     rtc_("rtc")
 {
     version_.make_uint32(0x20240804);

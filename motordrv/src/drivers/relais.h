@@ -63,4 +63,5 @@ class RelaisDriver : public FwObject,
  protected:
     int idx_;
     BinAttribute state_;
+    gpio_pin_type gpio_cfg_;
 };

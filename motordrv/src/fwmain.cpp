@@ -21,9 +21,8 @@
 #include <fwapi.h>
 #include <gpio_drv.h>
 #include <app_common.h>
-
-static const gpio_pin_type RELAIS1 = {(GPIO_registers_type *)GPIOD_BASE, 3};     // PD3
-static const gpio_pin_type RELAIS2 = {(GPIO_registers_type *)GPIOD_BASE, 2};     // PD2
+#include <vprintfmt.h>
+#include <DisplayInterface.h>
 
 extern "C" int epoch2sec(int epoch) { return epoch / 100; }
 
@@ -43,19 +42,34 @@ static void init_systick() {
 }
 
 extern "C" int fwmain(int argcnt, char *args[]) {
+    DisplayInterface *idisp;
+
     init_systick();
     EnableIrqGlobal();
 
     fw_init();
 
-    gpio_pin_as_output(&RELAIS1,
+    gpio_pin_as_input(&GPIO_BTN1,
+                      GPIO_SLOW,
+                      GPIO_PULL_UP);
+    gpio_pin_as_input(&GPIO_BTN2,
+                      GPIO_SLOW,
+                      GPIO_PULL_UP);
+    gpio_pin_as_input(&GPIO_BTN3,
+                      GPIO_SLOW,
+                      GPIO_PULL_UP);
+
+    gpio_pin_as_output(&GPIO_RELAIS1,
                        GPIO_NO_OPEN_DRAIN,
                        GPIO_FAST,
                        GPIO_NO_PUSH_PULL);
-    gpio_pin_as_output(&RELAIS2,
+    gpio_pin_as_output(&GPIO_RELAIS2,
                        GPIO_NO_OPEN_DRAIN,
                        GPIO_FAST,
                        GPIO_NO_PUSH_PULL);
+
+    idisp = reinterpret_cast<DisplayInterface *>(
+            fw_get_object_interface("disp0", "DisplayInterface"));
 
     int tcnt = getSecCnt();
     int flag = 0;
@@ -69,6 +83,18 @@ extern "C" int fwmain(int argcnt, char *args[]) {
             } else {
                 //gpio_pin_clear(&RELAIS1);
                 //gpio_pin_clear(&RELAIS2);
+            }
+
+            if (idisp) {
+                char tstr[41];
+                snprintf_lib(tstr, sizeof(tstr), "BTN1:%08x", getBtnState(0));
+                idisp->outputText24Line(tstr, 50, 60, CLR_BLUE, CLR_BLACK);
+
+                snprintf_lib(tstr, sizeof(tstr), "BTN2:%08x", getBtnState(1));
+                idisp->outputText24Line(tstr, 74, 60, CLR_BLUE, CLR_BLACK);
+
+                snprintf_lib(tstr, sizeof(tstr), "BTN3:%08x", getBtnState(2));
+                idisp->outputText24Line(tstr, 98, 60, CLR_BLUE, CLR_BLACK);
             }
         }
     }

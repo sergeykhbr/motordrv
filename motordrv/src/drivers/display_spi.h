@@ -26,15 +26,6 @@
 #include <mcu.h>
 #include <gpio_drv.h>
 
-// DISPLAY -> SPI3 (AF5)
-static const gpio_pin_type DISPLAY_SDO = {(GPIO_registers_type *)GPIOC_BASE, 11}; // SPI3_MISO (79 PC11)
-static const gpio_pin_type DISPLAY_SCK = {(GPIO_registers_type *)GPIOC_BASE, 10}; // SPI3_SCK (78 PC10)
-static const gpio_pin_type DISPLAY_SDI = {(GPIO_registers_type *)GPIOC_BASE, 12}; // SPI3_MOSI (80 PC12)
-static const gpio_pin_type DISPLAY_DC = {(GPIO_registers_type *)GPIOA_BASE, 11};  // PA11_DISP_DC
-static const gpio_pin_type DISPLAY_RES = {(GPIO_registers_type *)GPIOA_BASE, 12}; // PA12_DISP_RESET
-static const gpio_pin_type DISPLAY_CS = {(GPIO_registers_type *)GPIOE_BASE, 1};   // PE1_DISP_CS
-static const gpio_pin_type TOUCH_CS = {(GPIO_registers_type *)GPIOA_BASE, 8};     // PA8_TOUCH_CS
-
 
 class DisplaySPI : public FwObject,
                    public IrqHandlerInterface,
@@ -50,10 +41,10 @@ class DisplaySPI : public FwObject,
     virtual void handleInterrupt() override;
 
     // IDisplayInterface
-    virtual void clearRegion(int x1, int y1, int x2, int y2, uint16_t clr);
-    virtual void drawRegion(int x1, int y1, int x2, int y2, uint16_t *buf);
-    virtual void outputText24Line(const char *str, int linepos, int symbpos, uint32_t clr, uint32_t bkgclr);
-    virtual void outputText16Line(const char *str, int linepos, int symbpos, uint32_t clr, uint32_t bkgclr);
+    virtual void clearRegion(int x1, int y1, int x2, int y2, uint16_t clr) override;
+    virtual void drawRegion(int x1, int y1, int x2, int y2, uint16_t *buf) override;
+    virtual void outputText24Line(const char *str, int linepos, int symbpos, uint32_t clr, uint32_t bkgclr) override;
+    virtual void outputText16Line(const char *str, int linepos, int symbpos, uint32_t clr, uint32_t bkgclr) override;
 
  protected:
     virtual void outputTextLine(const uint8_t *arr, uint8_t fontsz,

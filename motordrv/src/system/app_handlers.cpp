@@ -16,14 +16,18 @@
 
 #include <prjtypes.h>
 #include <mcu.h>
+#include <gpio_drv.h>
 #include "system_handlers.h"
 
 static int systick_cnt_ = 0;
 static int sub_sec_cnt_ = 0;
 static int sec_cnt_ = 0;
+static uint8_t btn_[3] = {0xff, 0xff, 0xff};
 
 extern "C" int getEpoch() { return systick_cnt_; }
 extern "C" int getSecCnt() { return sec_cnt_; }
+extern "C" uint8_t getBtnState(int idx) { return btn_[idx]; }
+
 
 extern "C" void __attribute__((section(".hard_reset"))) 
 SysTick_Handler() {
@@ -34,5 +38,19 @@ SysTick_Handler() {
     if (++sub_sec_cnt_ >= 100) {
         sub_sec_cnt_ = 0;
         sec_cnt_++;
+    }
+
+    // BTN state trackers:
+    btn_[0] <<= 1;
+    if (gpio_pin_get(&GPIO_BTN1)) {
+        btn_[0] |= 1;
+    }
+    btn_[1] <<= 1;
+    if (gpio_pin_get(&GPIO_BTN2)) {
+        btn_[1] |= 1;
+    }
+    btn_[2] <<= 1;
+    if (gpio_pin_get(&GPIO_BTN3)) {
+        btn_[2] |= 1;
     }
 }

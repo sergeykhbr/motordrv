@@ -36,6 +36,7 @@ extern "C"
 int getEpoch();
 int getSecCnt();
 int epoch2sec(int epoch);
+uint8_t getBtnState(int idx);
 
 #ifdef __cplusplus
 }

@@ -58,6 +58,22 @@ void gpio_pin_set(const gpio_pin_type *p);
 void gpio_pin_clear(const gpio_pin_type *p);
 uint32_t gpio_pin_get(const gpio_pin_type *p);
 
+// DISPLAY -> SPI3 (AF5)
+static const gpio_pin_type DISPLAY_SDO = {(GPIO_registers_type *)GPIOC_BASE, 11}; // SPI3_MISO (79 PC11)
+static const gpio_pin_type DISPLAY_SCK = {(GPIO_registers_type *)GPIOC_BASE, 10}; // SPI3_SCK (78 PC10)
+static const gpio_pin_type DISPLAY_SDI = {(GPIO_registers_type *)GPIOC_BASE, 12}; // SPI3_MOSI (80 PC12)
+static const gpio_pin_type DISPLAY_DC = {(GPIO_registers_type *)GPIOA_BASE, 11};  // PA11_DISP_DC
+static const gpio_pin_type DISPLAY_RES = {(GPIO_registers_type *)GPIOA_BASE, 12}; // PA12_DISP_RESET
+static const gpio_pin_type DISPLAY_CS = {(GPIO_registers_type *)GPIOE_BASE, 1};   // PE1_DISP_CS
+static const gpio_pin_type TOUCH_CS = {(GPIO_registers_type *)GPIOA_BASE, 8};     // PA8_TOUCH_CS
+
+static const gpio_pin_type GPIO_RELAIS1 = {(GPIO_registers_type *)GPIOD_BASE, 3};     // PD3
+static const gpio_pin_type GPIO_RELAIS2 = {(GPIO_registers_type *)GPIOD_BASE, 2};     // PD2
+
+static const gpio_pin_type GPIO_BTN1 = {(GPIO_registers_type *)GPIOE_BASE, 15};     // PE15
+static const gpio_pin_type GPIO_BTN2 = {(GPIO_registers_type *)GPIOE_BASE, 14};     // PE14
+static const gpio_pin_type GPIO_BTN3 = {(GPIO_registers_type *)GPIOB_BASE, 1};      // PB1
+
 #ifdef __cplusplus
 }
 #endif

@@ -36,6 +36,5 @@ class AppKernelClass : public KernelClassGeneric {
     DisplaySPI disp0_;     // let make display first to make available on postinit and irq of others modules
     RelaisDriver relais0_;
     RelaisDriver relais1_;
-    UserButtonDriver ubtn0_;
     RtcDriver rtc_;
 };
