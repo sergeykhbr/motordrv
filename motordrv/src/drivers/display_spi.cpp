@@ -121,21 +121,23 @@ uint8_t DisplaySPI::write_byte(uint8_t byte) {
     return read16(&SPI->DR);
 }
 
-void DisplaySPI::write_cmd_data(uint8_t cmd, uint8_t *data, int sz) {
+uint16_t DisplaySPI::write_cmd_data(uint8_t cmd, uint8_t *data, int sz) {
+    uint16_t ret = 0;
     gpio_pin_clear(&DISPLAY_DC);    // 0=CMD
     write_byte(cmd);
 
     gpio_pin_set(&DISPLAY_DC);    // 1=DATA
     for (int i = 0; i < sz; i++) {
-        write_byte(data[i]);
+        ret = (ret << 8) | write_byte(data[i]);
     }
+    return ret;
 }
 
-void DisplaySPI::write_cmd_poll(uint8_t cmd) {
-    gpio_pin_clear(&DISPLAY_DC);    // 0=CMD
-    write_byte(cmd);
-    gpio_pin_set(&DISPLAY_DC);    // 1=DATA
-}
+//void DisplaySPI::write_cmd_poll(uint8_t cmd) {
+//    gpio_pin_clear(&DISPLAY_DC);    // 0=CMD
+//    write_byte(cmd);
+//    gpio_pin_set(&DISPLAY_DC);    // 1=DATA
+//}
 
 uint8_t DisplaySPI::write_data_poll(uint8_t data) {
     gpio_pin_set(&DISPLAY_DC);      // 1=DATA

@@ -66,6 +66,7 @@ static const gpio_pin_type DISPLAY_DC = {(GPIO_registers_type *)GPIOA_BASE, 11};
 static const gpio_pin_type DISPLAY_RES = {(GPIO_registers_type *)GPIOA_BASE, 12}; // PA12_DISP_RESET
 static const gpio_pin_type DISPLAY_CS = {(GPIO_registers_type *)GPIOE_BASE, 1};   // PE1_DISP_CS
 static const gpio_pin_type TOUCH_CS = {(GPIO_registers_type *)GPIOA_BASE, 8};     // PA8_TOUCH_CS
+static const gpio_pin_type TOUCH_IRQ = {(GPIO_registers_type *)GPIOC_BASE, 9};    // PC9_TOUCH_IRQ
 
 static const gpio_pin_type GPIO_RELAIS1 = {(GPIO_registers_type *)GPIOD_BASE, 3};     // PD3
 static const gpio_pin_type GPIO_RELAIS2 = {(GPIO_registers_type *)GPIOD_BASE, 2};     // PD2

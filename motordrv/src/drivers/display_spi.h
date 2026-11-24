@@ -52,8 +52,8 @@ class DisplaySPI : public FwObject,
                                 int symbpos,
                                 uint32_t clr, uint32_t bkgclr);
 
-    virtual void write_cmd_data(uint8_t cmd, uint8_t *data, int sz);
-    virtual void write_cmd_poll(uint8_t cmd);
+    virtual uint16_t write_cmd_data(uint8_t cmd, uint8_t *data, int sz);
+    //virtual void write_cmd_poll(uint8_t cmd);
     virtual uint8_t write_data_poll(uint8_t data);
     virtual uint8_t write_byte(uint8_t byte);
 

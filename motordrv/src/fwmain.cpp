@@ -68,6 +68,10 @@ extern "C" int fwmain(int argcnt, char *args[]) {
                        GPIO_FAST,
                        GPIO_NO_PUSH_PULL);
 
+    gpio_pin_as_input(&TOUCH_IRQ,
+                      GPIO_SLOW,
+                      GPIO_NO_PUSH_PULL);
+
     idisp = reinterpret_cast<DisplayInterface *>(
             fw_get_object_interface("disp0", "DisplayInterface"));
 
@@ -95,6 +99,9 @@ extern "C" int fwmain(int argcnt, char *args[]) {
 
                 snprintf_lib(tstr, sizeof(tstr), "BTN3:%08x", getBtnState(2));
                 idisp->outputText24Line(tstr, 98, 60, CLR_BLUE, CLR_BLACK);
+
+                snprintf_lib(tstr, sizeof(tstr), "TOUCH:%0d", gpio_pin_get(&TOUCH_IRQ));
+                idisp->outputText24Line(tstr, 122, 60, CLR_BLUE, CLR_BLACK);
             }
         }
     }
