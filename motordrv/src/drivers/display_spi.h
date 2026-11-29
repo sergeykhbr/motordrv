@@ -46,6 +46,10 @@ class DisplaySPI : public FwObject,
     virtual void outputText24Line(const char *str, int linepos, int symbpos, uint32_t clr, uint32_t bkgclr) override;
     virtual void outputText16Line(const char *str, int linepos, int symbpos, uint32_t clr, uint32_t bkgclr) override;
 
+ public:
+    // Common methods:
+    virtual uint32_t getTouchXY();
+
  protected:
     virtual void outputTextLine(const uint8_t *arr, uint8_t fontsz,
                                 const char *str, int linepos,
@@ -54,7 +58,7 @@ class DisplaySPI : public FwObject,
 
     virtual uint16_t write_cmd_data(const gpio_pin_type *csn, uint8_t cmd, uint8_t *data, int sz);
     virtual uint8_t write_data_poll(uint8_t data);
-    virtual uint8_t write_byte(const gpio_pin_type *csn, uint8_t byte);
+    virtual uint8_t write_byte(uint8_t byte);
 
     class TouchAttribute : public FwAttribute {
      public:
@@ -78,9 +82,14 @@ class DisplaySPI : public FwObject,
                            int h,
                            uint16_t clr,
                            uint16_t bkg);
+    virtual void readSpiTouchXY();
+    virtual uint32_t raw2height(uint32_t raw);
+    virtual uint32_t raw2width(uint32_t raw);
 
  protected:
     TouchAttribute touch_;
     uint16_t fb_[24 * 12];   // one symbol
+    int touchCnt_;
+    uint32_t touchXY_;
 };
 

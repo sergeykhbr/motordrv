@@ -23,6 +23,7 @@ extern "C"
 
 void SysTick_Handler();
 void Btn_IRQHandler();
+void TouchEvent_Handler();
 
 #define WWDG_IRQHandler DefaultISR
 #define PVD_IRQHandler DefaultISR
@@ -47,7 +48,7 @@ void Btn_IRQHandler();
 #define CAN1_RX0_IRQHandler DefaultISR
 #define CAN1_RX1_IRQHandler DefaultISR
 #define CAN1_SCE_IRQHandler DefaultISR
-#define EXTI9_5_IRQHandler DefaultISR
+#define EXTI9_5_IRQHandler TouchEvent_Handler
 #define TIM1_BRK_TIM9_IRQHandler DefaultISR
 #define TIM1_UP_TIM10_IRQHandler DefaultISR
 #define TIM1_TRG_COM_TIM11_IRQHandler DefaultISR

@@ -22,9 +22,13 @@
 #include <app_common.h>
 
 DisplaySPI::DisplaySPI(const char *name) : FwObject(name),
-    touch_(this, "touch") {
+    touch_(this, "touch"),
+    touchCnt_(0),
+    touchXY_(0) {
     RCC_registers_type *RCC = (RCC_registers_type *)RCC_BASE;
     SPI_registers_type *SPI = (SPI_registers_type *)SPI3_BASE;
+    SYSCFG_registers_type *SYSCFG = (SYSCFG_registers_type *)SYSCFG_BASE;
+    EXTI_registers_type *EXTI = (EXTI_registers_type *)EXTI_BASE;
 
     // Setup SPI interface. Use bitband instead of SPI controller because 
     // non-standard 25-bits transactions:
@@ -62,6 +66,10 @@ DisplaySPI::DisplaySPI(const char *name) : FwObject(name),
     t1 |= (1 << 15);            // APB1[15] SPI3EN
     write32(&RCC->APB1ENR, t1);
 
+    t1 = read32(&RCC->APB2ENR);
+    t1 |= 1 << 14;            // APB2[14] SYSCFGEN includes EXTI control registers
+    write32(&RCC->APB2ENR, t1);
+
     // Disable SPI before configuring
     write16(&SPI->CR1, 0);
 
@@ -76,7 +84,10 @@ DisplaySPI::DisplaySPI(const char *name) : FwObject(name),
        | (0 << 0);   // [0] RXDMAEN: Rx buffer DMA ena
     write16(&SPI->CR2, t2);
 
-    // baudrate 36MHz / 32 = ~1MHz
+    // [5:3] 4 = baudrate 36MHz / 32 = ~1MHz
+    //       3 = baudrate 36MHz / 16 = ~2.25MHz
+    //       2 = baudrate 36MHz / 8 = ~4.5MHz
+    //       1 = baudrate 36MHz / 4 = ~9MHz
     t2 = (0 << 15)    // [15] BIDIMODE: 0=2-line unidirectional, 1=1-linne bidirectional
        | (1 << 14)    // [14] BIDIOE: output enable in bidir mode
        | (0 << 13)    // [13] CRCEN: hardware CRC calc ena
@@ -87,7 +98,7 @@ DisplaySPI::DisplaySPI(const char *name) : FwObject(name),
        | (1 << 8)     // [8] SSI: Internal Slave select
        | (0 << 7)     // [7] LSBFIRST: 0=MSB tranmit first, 1=LSB
        | (0 << 6)     // [6] SPE: SPI enable
-       | (4 << 3)     // [5:3] BR[2:0]: Baud rate control: 0-Fpclk/2, 1=Fpclk/4, 2=Fpclk/8, ...,4=Fpclk/32, ..,  7=Fpclk/256
+       | (1 << 3)     // [5:3] BR[2:0]: Baud rate control: 0-Fpclk/2, 1=Fpclk/4, 2=Fpclk/8, ...,4=Fpclk/32, ..,  7=Fpclk/256
        | (1 << 2)     // [2] MSTR: Master selection
        | (1 << 1)     // [1] CPOL: Clock polarity: 0=CK to 0 when idle, 1=when idle
        | (1 << 0);    // [0] CPHA: Clock phase: 0=the first clock transition is the first data capture edge
@@ -96,8 +107,17 @@ DisplaySPI::DisplaySPI(const char *name) : FwObject(name),
     t2 |= (1 << 6);     // [6] SPE: SPI enable
     write16(&SPI->CR1, t2);
 
-    // prio: 0 highest; 7 is lowest
-    //nvic_irq_enable(51, 6); // 51 SPI3
+    //===================================
+    // connect EXTI9 request to port PC[9] Rouch IRQ
+    t1 = read32(&SYSCFG->EXTICR[2]);
+    t1 &= ~0xF0;
+    t1 |= 0x20;    // [7:4] EXIT9[3:0] 0000=PA; 0001=PB; 0010=PC;..
+    write32(&SYSCFG->EXTICR[2], t1);
+
+    write32(&EXTI->FTSR, read32(&EXTI->FTSR) | (1 << TOUCH_IRQ.pinidx));    // Falling trigger selection
+    write32(&EXTI->IMR, read32(&EXTI->IMR) | (1 << TOUCH_IRQ.pinidx));     // Interrupt mask: 0 line is masked; 1=unmasked
+
+    write32(&EXTI->PR, 1 << TOUCH_IRQ.pinidx);   // Pending register, cleared by programming it to 1
 }
 
 void DisplaySPI::Init() {
@@ -109,17 +129,22 @@ void DisplaySPI::Init() {
 void DisplaySPI::PostInit() {
     memset(fb_, 0x0, sizeof(fb_));
     init_ili9341();
+
+    // prio: 0 highest; 7 is lowest
+    //nvic_irq_enable(51, 6); // 51 SPI3
+
+    // Event IRQ from touch sPI generates 2 HZ pulse when no touch,
+    // so no make sense to use it:
+    //nvic_irq_enable(23, 6);   // 23=EXTI9_5
 }
 
-uint8_t DisplaySPI::write_byte(const gpio_pin_type *csn, uint8_t byte) {
+uint8_t DisplaySPI::write_byte(uint8_t byte) {
     SPI_registers_type *SPI = (SPI_registers_type *)SPI3_BASE;
-    //gpio_pin_clear(csn);
     write16(&SPI->DR, byte);
     // SR[1] TXE: transmit buffer empty: 0=not empty; 1=empty
     // SR[7] BSY: Busy flag: 1 Tx buffer is not empty
     while ((read16(&SPI->SR) & 0x2) == 0) {}
     while ((read16(&SPI->SR) & 0x80)) {}
-    //gpio_pin_set(csn);
     return read16(&SPI->DR);
 }
 
@@ -130,13 +155,20 @@ uint16_t DisplaySPI::write_cmd_data(const gpio_pin_type *csn,
     uint16_t ret = 0;
     gpio_pin_clear(&DISPLAY_DC);    // 0=CMD
     gpio_pin_clear(csn);
-    write_byte(csn, cmd);
+    write_byte(cmd);
 
     gpio_pin_set(&DISPLAY_DC);    // 1=DATA
     for (int i = 0; i < sz; i++) {
-        ret = (ret << 8) | write_byte(csn, data[i]);
+        ret = (ret << 8) | write_byte(data[i]);
     }
     gpio_pin_set(csn);
+
+    // Check Touch event:
+    if (touchCnt_ != getTouchCnt()
+       && gpio_pin_get(&TOUCH_IRQ) == 0) {
+        touchCnt_ = getTouchCnt();
+        readSpiTouchXY();
+    }
     return ret;
 }
 
@@ -144,7 +176,7 @@ uint8_t DisplaySPI::write_data_poll(uint8_t data) {
     uint8_t ret;
     gpio_pin_set(&DISPLAY_DC);      // 1=DATA
     gpio_pin_clear(&DISPLAY_CS);
-    ret = write_byte(&DISPLAY_CS, data);
+    ret = write_byte(data);
     gpio_pin_set(&DISPLAY_CS);
     return ret;
 }
@@ -271,7 +303,7 @@ void DisplaySPI::outputText24Line(const char *str, int linepos, int symbpos, uin
                     str, linepos, symbpos, clr, bkgclr);
 }
 
-void DisplaySPI::TouchAttribute::pre_read() {
+void DisplaySPI::readSpiTouchXY() {
     // 0x90 Y
     // 0xD0 X
     // [7] S Start bit. Control byte starts with HIGH bit on DIN.
@@ -285,15 +317,58 @@ void DisplaySPI::TouchAttribute::pre_read() {
     //      11 Device is always powered. Refrence is on and ADC is on. PENIRQ disabled.
 
     // 12-bit mode
+    uint16_t t1;
     uint8_t payload[2] = {0};
     uint8_t cmd = 0x90;  // X
     cmd |= (1 << 2)       // differental ref clock
         | (1 << 3);       // 8 bit mode
-    u_.u32 = parent_->write_cmd_data(&TOUCH_CS, cmd, payload, 2) >> 4; // 12 bits ADC
+    t1 = write_cmd_data(&TOUCH_CS, cmd, payload, 2) >> 4; // 12 bits ADC
+    touchXY_ = raw2height(t1);
 
     cmd = 0xD0;           // Y
     cmd |= (1 << 2)       // differental ref clock
         | (1 << 3);       // 8 bit mode
-    u_.u32 <<= 16;
-    u_.u32 |= parent_->write_cmd_data(&TOUCH_CS, cmd, payload, 2) >> 4; // 12 bits ADC
+    t1 = write_cmd_data(&TOUCH_CS, cmd, payload, 2) >> 4; // 12 bits ADC
+    touchXY_ <<= 16;
+    touchXY_ |= raw2width(t1);
+    touchXY_ |= 0x80000000ul;   // Flag updated
 }
+
+uint32_t DisplaySPI::getTouchXY() {
+    uint32_t ret = touchXY_;
+    touchXY_ &= ~(0x80000000);
+    return ret;
+}
+
+uint32_t DisplaySPI::raw2height(uint32_t raw) {
+    // 2.4' display
+    #define X_MIN 150
+    #define X_MAX (2048 - 150)
+    uint32_t ret = HEIGHT * (raw - X_MIN) / (X_MAX - X_MIN);
+    ret = HEIGHT - ret;        // inversed axis
+    if (ret & 0x80000000ul) {
+        ret = 0;
+    } else if (ret > HEIGHT) {
+        ret = HEIGHT;
+    }
+    return ret;
+}
+
+uint32_t DisplaySPI::raw2width(uint32_t raw) {
+    // 2.4' display
+    #define Y_MIN 150
+    #define Y_MAX (2048 - 150)
+    uint32_t ret = WIDTH * (raw - Y_MIN) / (Y_MAX - Y_MIN);
+
+    if (ret & 0x80000000) {
+        ret = 0;
+    } else if (ret > WIDTH) {
+        ret = WIDTH;
+    }
+    return ret;
+}
+
+void DisplaySPI::TouchAttribute::pre_read() {
+    u_.u32 = parent_->getTouchXY();
+}
+

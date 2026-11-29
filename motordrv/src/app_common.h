@@ -37,6 +37,8 @@ int getEpoch();
 int getSecCnt();
 int epoch2sec(int epoch);
 uint8_t getBtnState(int idx);
+int getTouchCnt();
+
 
 #ifdef __cplusplus
 }

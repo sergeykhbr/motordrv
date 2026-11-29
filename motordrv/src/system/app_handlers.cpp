@@ -22,11 +22,13 @@
 static int systick_cnt_ = 0;
 static int sub_sec_cnt_ = 0;
 static int sec_cnt_ = 0;
-static uint8_t btn_[3] = {0xff, 0xff, 0xff};
+static uint8_t btn_[4] = {0xff, 0xff, 0xff, 0xff};
+static int touch_cnt_ = 0;
 
 extern "C" int getEpoch() { return systick_cnt_; }
 extern "C" int getSecCnt() { return sec_cnt_; }
 extern "C" uint8_t getBtnState(int idx) { return btn_[idx]; }
+extern "C" int getTouchCnt() { return touch_cnt_; }
 
 
 extern "C" void __attribute__((section(".hard_reset"))) 
@@ -53,4 +55,22 @@ SysTick_Handler() {
     if (gpio_pin_get(&GPIO_BTN3)) {
         btn_[2] |= 1;
     }
+    btn_[3] <<= 1;
+    if (gpio_pin_get(&TOUCH_IRQ)) {
+        btn_[3] |= 1;
+    }
+    if ((btn_[3] & 0x7) == 0x4) {
+        touch_cnt_++;
+    }
+}
+
+// touch controller generates 2HZ intrrupts,
+// so this handler is disabled:
+extern "C" void __attribute__((section(".hard_reset"))) 
+TouchEvent_Handler()
+{
+    EXTI_registers_type *EXTI = (EXTI_registers_type *)EXTI_BASE;
+    touch_cnt_++;
+    write32(&EXTI->PR, 1 << 9);  // Clear PC[9] Touch IRQ
+    nvic_irq_clear(23);        // EXTI9_5
 }

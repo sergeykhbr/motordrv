@@ -76,6 +76,8 @@ extern "C" int fwmain(int argcnt, char *args[]) {
 
     idisp = reinterpret_cast<DisplayInterface *>(
             fw_get_object_interface("disp0", "DisplayInterface"));
+    FwAttribute *touch = reinterpret_cast<FwAttribute *>(
+                       fw_get_object_attribute("disp0", "touch"));
 
     int tcnt = getSecCnt();
     int flag = 0;
@@ -102,20 +104,13 @@ extern "C" int fwmain(int argcnt, char *args[]) {
                 snprintf_lib(tstr, sizeof(tstr), "BTN3:%08x", getBtnState(2));
                 idisp->outputText24Line(tstr, 98, 60, CLR_BLUE, CLR_BLACK);
 
-                FwAttribute *atr = reinterpret_cast<FwAttribute *>(
-                                  fw_get_object_attribute("disp0", "touch"));
-                if (atr) {
-                    uint32_t xy = atr->to_uint32();
-                    snprintf_lib(tstr, sizeof(tstr), "TOUCH:%0d [%d,%d]",
-                                 gpio_pin_get(&TOUCH_IRQ),
-                                 xy >> 16,
-                                 xy & 0xFFFF);
-                    idisp->outputText24Line(tstr, 122, 60, CLR_BLUE, CLR_BLACK);
-                } else {
-                    snprintf_lib(tstr, sizeof(tstr), "TOUCH:%0d", gpio_pin_get(&TOUCH_IRQ));
-                    idisp->outputText24Line(tstr, 122, 60, CLR_BLUE, CLR_BLACK);
-                }
-
+                // [31] flag press event
+                uint32_t xy = touch->to_uint32();
+                snprintf_lib(tstr, sizeof(tstr), "TOUCH:%0d [%d,%d]",
+                             getTouchCnt(),
+                             (xy >> 16) & 0x7FFF,
+                             xy & 0x7FFF);
+                idisp->outputText24Line(tstr, 122, 60, CLR_BLUE, CLR_BLACK);
             }
         }
     }
