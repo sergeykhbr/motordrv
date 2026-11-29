@@ -113,13 +113,13 @@ void DisplaySPI::PostInit() {
 
 uint8_t DisplaySPI::write_byte(const gpio_pin_type *csn, uint8_t byte) {
     SPI_registers_type *SPI = (SPI_registers_type *)SPI3_BASE;
-    gpio_pin_clear(csn);
+    //gpio_pin_clear(csn);
     write16(&SPI->DR, byte);
     // SR[1] TXE: transmit buffer empty: 0=not empty; 1=empty
     // SR[7] BSY: Busy flag: 1 Tx buffer is not empty
     while ((read16(&SPI->SR) & 0x2) == 0) {}
     while ((read16(&SPI->SR) & 0x80)) {}
-    gpio_pin_set(csn);
+    //gpio_pin_set(csn);
     return read16(&SPI->DR);
 }
 
@@ -129,18 +129,24 @@ uint16_t DisplaySPI::write_cmd_data(const gpio_pin_type *csn,
                                     int sz) {
     uint16_t ret = 0;
     gpio_pin_clear(&DISPLAY_DC);    // 0=CMD
+    gpio_pin_clear(csn);
     write_byte(csn, cmd);
 
     gpio_pin_set(&DISPLAY_DC);    // 1=DATA
     for (int i = 0; i < sz; i++) {
         ret = (ret << 8) | write_byte(csn, data[i]);
     }
+    gpio_pin_set(csn);
     return ret;
 }
 
 uint8_t DisplaySPI::write_data_poll(uint8_t data) {
+    uint8_t ret;
     gpio_pin_set(&DISPLAY_DC);      // 1=DATA
-    return write_byte(&DISPLAY_CS, data);
+    gpio_pin_clear(&DISPLAY_CS);
+    ret = write_byte(&DISPLAY_CS, data);
+    gpio_pin_set(&DISPLAY_CS);
+    return ret;
 }
 
 void DisplaySPI::handleInterrupt() {
