@@ -23,7 +23,7 @@
 RelaisDriver::RelaisDriver(const char *name, int instidx) : FwObject(name),
     idx_(instidx),
     state_(this, "State") {
-    state_.make_int8(0);
+    //state_.make_int8(0);
 
     if (instidx == 0) {
         gpio_cfg_ = GPIO_RELAIS1;

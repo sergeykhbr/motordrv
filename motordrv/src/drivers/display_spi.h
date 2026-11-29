@@ -52,10 +52,19 @@ class DisplaySPI : public FwObject,
                                 int symbpos,
                                 uint32_t clr, uint32_t bkgclr);
 
-    virtual uint16_t write_cmd_data(uint8_t cmd, uint8_t *data, int sz);
-    //virtual void write_cmd_poll(uint8_t cmd);
+    virtual uint16_t write_cmd_data(const gpio_pin_type *csn, uint8_t cmd, uint8_t *data, int sz);
     virtual uint8_t write_data_poll(uint8_t data);
-    virtual uint8_t write_byte(uint8_t byte);
+    virtual uint8_t write_byte(const gpio_pin_type *csn, uint8_t byte);
+
+    class TouchAttribute : public FwAttribute {
+     public:
+        TouchAttribute(DisplaySPI *parent, const char *name)
+            : FwAttribute(name), parent_(parent) {}
+        virtual void pre_read() override;
+     protected:
+        DisplaySPI *parent_;
+    };
+
 
  protected:
 
@@ -70,6 +79,8 @@ class DisplaySPI : public FwObject,
                            uint16_t clr,
                            uint16_t bkg);
 
+ protected:
+    TouchAttribute touch_;
     uint16_t fb_[24 * 12];   // one symbol
 };
 

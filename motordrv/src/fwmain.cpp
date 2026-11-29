@@ -19,6 +19,8 @@
 #include <string.h>
 #include <stm32f4xx_map.h>
 #include <fwapi.h>
+#include <fwobject.h>
+#include <fwattribute.h>
 #include <gpio_drv.h>
 #include <app_common.h>
 #include <vprintfmt.h>
@@ -100,8 +102,20 @@ extern "C" int fwmain(int argcnt, char *args[]) {
                 snprintf_lib(tstr, sizeof(tstr), "BTN3:%08x", getBtnState(2));
                 idisp->outputText24Line(tstr, 98, 60, CLR_BLUE, CLR_BLACK);
 
-                snprintf_lib(tstr, sizeof(tstr), "TOUCH:%0d", gpio_pin_get(&TOUCH_IRQ));
-                idisp->outputText24Line(tstr, 122, 60, CLR_BLUE, CLR_BLACK);
+                FwAttribute *atr = reinterpret_cast<FwAttribute *>(
+                                  fw_get_object_attribute("disp0", "touch"));
+                if (atr) {
+                    uint32_t xy = atr->to_uint32();
+                    snprintf_lib(tstr, sizeof(tstr), "TOUCH:%0d [%d,%d]",
+                                 gpio_pin_get(&TOUCH_IRQ),
+                                 xy >> 16,
+                                 xy & 0xFFFF);
+                    idisp->outputText24Line(tstr, 122, 60, CLR_BLUE, CLR_BLACK);
+                } else {
+                    snprintf_lib(tstr, sizeof(tstr), "TOUCH:%0d", gpio_pin_get(&TOUCH_IRQ));
+                    idisp->outputText24Line(tstr, 122, 60, CLR_BLUE, CLR_BLACK);
+                }
+
             }
         }
     }
